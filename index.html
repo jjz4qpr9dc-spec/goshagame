@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Три двери Гоша Галы</title>
+<style>
+body {
+    margin: 0;
+    font-family: "Segoe UI", sans-serif;
+    background: radial-gradient(circle at top, #0b1f3a, #020914);
+    color: #fff;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.game {
+    background: rgba(255,255,255,0.05);
+    backdrop-filter: blur(12px);
+    border-radius: 22px;
+    padding: 40px;
+    width: 480px;
+    box-shadow: 0 30px 80px rgba(0,0,0,0.7);
+    animation: fadeIn 1s ease;
+}
+
+h1 {
+    text-align: center;
+    margin: 0;
+}
+
+.level {
+    text-align: center;
+    opacity: 0.7;
+    margin-top: 8px;
+}
+
+.question {
+    margin: 25px 0 30px;
+    text-align: center;
+    font-size: 18px;
+    white-space: pre-line;
+}
+
+/* ===== DOORS ===== */
+.doors {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.door {
+    position: relative;
+    height: 90px;
+    border-radius: 50px 50px 16px 16px;
+    background:
+        linear-gradient(135deg, #3a4a63, #1b2638),
+        repeating-linear-gradient(
+            90deg,
+            rgba(255,255,255,0.03),
+            rgba(255,255,255,0.03) 6px,
+            transparent 6px,
+            transparent 12px
+        );
+    border: 2px solid rgba(255,255,255,0.15);
+    cursor: pointer;
+    overflow: hidden;
+    transition: 0.4s ease;
+    box-shadow:
+        inset 0 0 20px rgba(0,0,0,0.6),
+        0 15px 30px rgba(0,0,0,0.6);
+}
+
+/* арка */
+.door::before {
+    content: "";
+    position: absolute;
+    top: -45px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 120%;
+    height: 90px;
+    background: inherit;
+    border-radius: 50%;
+}
+
+/* свечение */
+.door:hover {
+    transform: translateY(-4px) scale(1.02);
+    box-shadow:
+        inset 0 0 25px rgba(0,0,0,0.7),
+        0 0 25px rgba(77,163,255,0.35);
+    border-color: #4da3ff;
+}
+
+/* ручка */
+.handle {
+    position: absolute;
+    right: 30px;
+    top: 50%;
+    width: 10px;
+    height: 10px;
+    background: gold;
+    border-radius: 50%;
+    transform: translateY(-50%);
+    box-shadow: 0 0 8px rgba(255,215,0,0.8);
+}
+
+.door span {
+    position: absolute;
+    left: 30px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 18px;
+}
+
+/* правильная */
+.door.correct {
+    background: linear-gradient(135deg, #1f7f63, #0e3f32);
+    border-color: #3dffb5;
+    animation: openDoor 0.8s forwards;
+}
+
+/* неправильная */
+.door.wrong {
+    background: linear-gradient(135deg, #7a1f2b, #3b0d13);
+    border-color: #ff4d5a;
+    animation: shake 0.4s;
+}
+
+.message {
+    margin-top: 25px;
+    text-align: center;
+    min-height: 28px;
+}
+
+/* ===== ANIMATIONS ===== */
+@keyframes openDoor {
+    0% { transform: scale(1); }
+    40% { transform: scale(1.05); }
+    100% { opacity: 0; transform: translateX(120px); }
+}
+
+@keyframes shake {
+    0% { transform: translateX(0); }
+    25% { transform: translateX(-6px); }
+    50% { transform: translateX(6px); }
+    75% { transform: translateX(-6px); }
+    100% { transform: translateX(0); }
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: scale(0.95); }
+    to { opacity: 1; transform: scale(1); }
+}
+</style>
+</head>
+<body>
+
+<div class="game">
+    <h1>🚪 Гоша Гала</h1>
+    <div class="level" id="level"></div>
+    <div class="question" id="question"></div>
+
+    <div class="doors" id="doors"></div>
+
+    <div class="message" id="message"></div>
+</div>
+
+<script>
+const levels = [
+    {
+        question: "Число делится на 3 и на 4,\nно не делится на 5",
+        options: ["40", "20", "24"],
+        correct: 2
+    },
+    {
+        question: "Найди x:\n2x + 4 = 16",
+        options: ["4", "6", "8"],
+        correct: 0
+    },
+    {
+        question: "Какое число простое?",
+        options: ["15", "17", "21"],
+        correct: 1
+    },
+    {
+        question: "Последовательность:\n2, 6, 18, ?",
+        options: ["36", "48", "54"],
+        correct: 2
+    },
+    {
+        question: "Сегодня понедельник.\nКакой день будет через 9 дней?",
+        options: ["Среда", "Четверг", "Вторник"],
+        correct: 0
+    }
+];
+
+let current = 0;
+let locked = false;
+
+function render() {
+    locked = false;
+    document.getElementById("level").innerText =
+        `Уровень ${current + 1} из ${levels.length}`;
+    document.getElementById("question").innerText =
+        levels[current].question;
+    document.getElementById("message").innerText = "";
+
+    const doors = document.getElementById("doors");
+    doors.innerHTML = "";
+
+    levels[current].options.forEach((text, i) => {
+        const d = document.createElement("div");
+        d.className = "door";
+        d.innerHTML = `<span>🚪 ${text}</span><div class="handle"></div>`;
+        d.onclick = () => choose(i, d);
+        doors.appendChild(d);
+    });
+}
+
+function choose(index, el) {
+    if (locked) return;
+    locked = true;
+
+    if (index === levels[current].correct) {
+        el.classList.add("correct");
+        document.getElementById("message").innerText = "✅ Дверь открылась";
+        setTimeout(() => {
+            current++;
+            if (current < levels.length) render();
+            else document.querySelector(".game").innerHTML =
+                "<h1>🎉 Победа!</h1><p style='text-align:center'>Ты прошёл все двери Гоша Галы</p>";
+        }, 900);
+    } else {
+        el.classList.add("wrong");
+        document.getElementById("message").innerText =
+            "❌ Неправильная дверь. Начни заново.";
+        setTimeout(() => {
+            current = 0;
+            render();
+        }, 1200);
+    }
+}
+
+render();
+</script>
+
+</body>
+</html>
